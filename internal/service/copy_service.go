@@ -108,7 +108,7 @@ func (s *CopyService) ApproveRequest(id string, approvedQuantity int, auditNote 
 	if err != nil {
 		return err
 	}
-	if roll.Restricted && auditNote == " " {
+	if roll.Restricted && auditNote == "" {
 		return ErrRestrictedRequiresNote
 	}
 	totalQty := domain.TotalRequestedQuantity(req)
