@@ -111,6 +111,22 @@ func TestCreateCopyRequestPageRange(t *testing.T) {
 	}
 }
 
+func TestCreateCopyRequestAllowsLastPage(t *testing.T) {
+	svc := setupService()
+	req := domain.CopyRequest{
+		ID:         "req-last-page",
+		FilmRollID: "roll-001",
+		Applicant:  "边界页申请人",
+		RequestedSegments: []domain.RequestedSegment{
+			{StartPage: 90, EndPage: 100, Quantity: 1},
+		},
+	}
+
+	if err := svc.CreateCopyRequest(req); err != nil {
+		t.Fatalf("包含胶片卷最后一页的有效申请不应被拒绝: %v", err)
+	}
+}
+
 func TestAuditStatusFlow(t *testing.T) {
 	svc := setupService()
 	req := domain.CopyRequest{
