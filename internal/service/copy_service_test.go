@@ -251,3 +251,44 @@ func TestRepeatedPickup(t *testing.T) {
 		t.Errorf("重复领取应失败")
 	}
 }
+
+func TestListUnpickedByApplicantExcludesPickedUpRequests(t *testing.T) {
+	svc := setupService()
+	requests := []domain.CopyRequest{
+		{
+			ID:         "req-unpicked",
+			FilmRollID: "roll-001",
+			Applicant:  "同一申请人",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 1, EndPage: 5, Quantity: 1},
+			},
+		},
+		{
+			ID:         "req-picked-up",
+			FilmRollID: "roll-001",
+			Applicant:  "同一申请人",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 6, EndPage: 10, Quantity: 1},
+			},
+		},
+	}
+	for _, req := range requests {
+		if err := svc.CreateCopyRequest(req); err != nil {
+			t.Fatalf("创建申请 %s 失败: %v", req.ID, err)
+		}
+		if err := svc.ApproveRequest(req.ID, 1, ""); err != nil {
+			t.Fatalf("批准申请 %s 失败: %v", req.ID, err)
+		}
+		if err := svc.ProduceRequest(req.ID, 1); err != nil {
+			t.Fatalf("完成申请 %s 失败: %v", req.ID, err)
+		}
+	}
+	if err := svc.PickupRequest("req-picked-up"); err != nil {
+		t.Fatalf("领取复制件失败: %v", err)
+	}
+
+	got := svc.ListUnpickedByApplicant("同一申请人")
+	if len(got) != 1 || got[0].ID != "req-unpicked" {
+		t.Fatalf("未领取列表应只包含 req-unpicked，实际为 %+v", got)
+	}
+}
