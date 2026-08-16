@@ -184,7 +184,7 @@ func (s *CopyService) PickupRequest(id string) error {
 // ListUnpickedByApplicant 查询某申请人所有未领取的复制件
 func (s *CopyService) ListUnpickedByApplicant(applicant string) []domain.CopyRequest {
 	return s.store.ListCopyRequests(func(req domain.CopyRequest) bool {
-		return req.Applicant == applicant
+		return req.Applicant == applicant && !req.PickedUp
 	})
 }
 

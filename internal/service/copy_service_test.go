@@ -292,3 +292,72 @@ func TestListUnpickedByApplicantExcludesPickedUpRequests(t *testing.T) {
 		t.Fatalf("未领取列表应只包含 req-unpicked，实际为 %+v", got)
 	}
 }
+
+func TestListUnpickedByApplicantIsolatesApplicants(t *testing.T) {
+	svc := setupService()
+	requests := []domain.CopyRequest{
+		{
+			ID:         "req-a-unpicked",
+			FilmRollID: "roll-001",
+			Applicant:  "申请人甲",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 1, EndPage: 5, Quantity: 1},
+			},
+		},
+		{
+			ID:         "req-a-picked-up",
+			FilmRollID: "roll-001",
+			Applicant:  "申请人甲",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 6, EndPage: 10, Quantity: 1},
+			},
+		},
+		{
+			ID:         "req-b-unpicked",
+			FilmRollID: "roll-001",
+			Applicant:  "申请人乙",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 11, EndPage: 15, Quantity: 1},
+			},
+		},
+		{
+			ID:         "req-b-picked-up",
+			FilmRollID: "roll-001",
+			Applicant:  "申请人乙",
+			RequestedSegments: []domain.RequestedSegment{
+				{StartPage: 16, EndPage: 20, Quantity: 1},
+			},
+		},
+	}
+	for _, req := range requests {
+		if err := svc.CreateCopyRequest(req); err != nil {
+			t.Fatalf("创建申请 %s 失败: %v", req.ID, err)
+		}
+		if err := svc.ApproveRequest(req.ID, 1, ""); err != nil {
+			t.Fatalf("批准申请 %s 失败: %v", req.ID, err)
+		}
+		if err := svc.ProduceRequest(req.ID, 1); err != nil {
+			t.Fatalf("完成申请 %s 失败: %v", req.ID, err)
+		}
+	}
+	if err := svc.PickupRequest("req-a-picked-up"); err != nil {
+		t.Fatalf("领取申请人甲的复制件失败: %v", err)
+	}
+	if err := svc.PickupRequest("req-b-picked-up"); err != nil {
+		t.Fatalf("领取申请人乙的复制件失败: %v", err)
+	}
+
+	// 查询申请人甲的未领取记录，不应混入甲已领取的记录，也不应混入乙的任何记录
+	got := svc.ListUnpickedByApplicant("申请人甲")
+	if len(got) != 1 || got[0].ID != "req-a-unpicked" {
+		t.Fatalf("申请人甲的未领取列表应只包含 req-a-unpicked，实际为 %+v", got)
+	}
+	for _, r := range got {
+		if r.Applicant != "申请人甲" {
+			t.Fatalf("未领取列表不应混入其他申请人的记录，实际包含 %+v", r)
+		}
+		if r.PickedUp {
+			t.Fatalf("未领取列表不应包含已领取的记录，实际包含 %+v", r)
+		}
+	}
+}
