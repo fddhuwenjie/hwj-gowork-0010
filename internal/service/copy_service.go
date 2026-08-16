@@ -150,7 +150,7 @@ func (s *CopyService) ProduceRequest(id string, producedQuantity int) error {
 		return ErrInvalidStatus
 	}
 	newTotal := req.ProducedQuantity + producedQuantity
-	if producedQuantity > req.ApprovedQuantity {
+	if newTotal > req.ApprovedQuantity {
 		return ErrProducedQuantityExceedsApproved
 	}
 	req.ProducedQuantity = newTotal
