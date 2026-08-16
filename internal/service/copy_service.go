@@ -128,6 +128,9 @@ func (s *CopyService) RejectRequest(id string, auditNote string) error {
 	if err != nil {
 		return err
 	}
+	if req.Status != domain.StatusPending {
+		return ErrInvalidStatus
+	}
 	req.Status = domain.StatusRejected
 	req.AuditNote = auditNote
 	req.UpdatedAt = time.Now()
