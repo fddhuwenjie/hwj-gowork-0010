@@ -76,7 +76,7 @@ func (s *CopyService) CreateCopyRequest(req domain.CopyRequest) error {
 				return ErrSegmentNotFound
 			}
 		}
-		if seg.StartPage < 1 || seg.EndPage >= roll.TotalPages || seg.StartPage > seg.EndPage {
+		if seg.StartPage < 1 || seg.EndPage > roll.TotalPages || seg.StartPage > seg.EndPage {
 			return ErrInvalidPageRange
 		}
 	}
